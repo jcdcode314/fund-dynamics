@@ -19,7 +19,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 
-MODEL_VERSION = "3.1"
+MODEL_VERSION = "3.1.1"
 PLANNING_LIMIT = 99
 USD_TOLERANCE = 0.00001
 TARGET = "Target fund size"
@@ -488,13 +488,17 @@ def calculate_scenario(scenario: Scenario) -> ModelResult:
         irr = None
 
     first_checks = deployable * (1 - scenario.reserves)
+    check_capacity = None
+    if scenario.initial_check is not None:
+        ratio = first_checks / scenario.initial_check
+        # Allow for floating-point rounding at an exact whole-check boundary.
+        check_capacity = math.floor(ratio + 4 * math.ulp(ratio))
     portfolio = Portfolio(
         initial=first_checks,
         follow_on=deployable * scenario.reserves,
         average_first=first_checks / scenario.companies,
         average_total=deployable / scenario.companies,
-        check_capacity=math.floor(first_checks / scenario.initial_check)
-        if scenario.initial_check is not None else None,
+        check_capacity=check_capacity,
         gross_exits=gross_exits,
         realized_moic=scenario.gross_moic if deployable else None,
         lp_recovery_moic=fundraising.lp / (lp_share * deployable) if lp_share * deployable > 0 else None,
@@ -1443,9 +1447,10 @@ CSS = """
 <style>
 .lab-masthead, .lab-heading, .lab-scenario, .lab-kpi, .lab-panel, .lab-guide-head, .lab-guide-block,
 .lab-diagnostic, .lab-comparison, .lab-footer, .lab-profit {
-    color: #252a34;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
+.lab-scenario, .lab-kpi, .lab-panel, .lab-guide-head, .lab-guide-block,
+.lab-diagnostic, .lab-comparison, .lab-profit { color: #252a34; }
 .lab-masthead { display: flex; gap: .85rem; align-items: center; }
 .lab-mark { position: relative; display: block; flex: 0 0 2.5rem; height: 2.75rem; }
 .lab-mark i { position: absolute; inset: 0; }
@@ -1453,7 +1458,7 @@ CSS = """
 .lab-mark i:nth-child(2) { background: #2468b1; clip-path: polygon(0 26%, 50% 53%, 50% 100%, 0 73%); }
 .lab-mark i:nth-child(3) { background: #184f88; clip-path: polygon(50% 53%, 100% 26%, 100% 73%, 50% 100%); }
 .lab-masthead h1 { margin: 0; padding: 0; font-size: clamp(1.55rem, 2.6vw, 2.35rem); line-height: 1.08; letter-spacing: -.042em; }
-.lab-masthead p { margin: .3rem 0 0; color: #514b49; font-size: .96rem; }
+.lab-masthead p { margin: .3rem 0 0; font-size: .96rem; }
 .lab-masthead abbr { text-decoration: none; }
 .lab-heading { margin: 0; padding: 0; font-size: 1.78rem; letter-spacing: -.035em; line-height: 1.2; }
 .lab-heading.chart { font-size: 1.28rem; letter-spacing: -.025em; }
@@ -1499,7 +1504,7 @@ CSS = """
 .lab-guide-block p { margin: 0; }
 .lab-guide-block.question { background: #e4effc; color: #174e84; font-weight: 650; }
 .lab-guide-block.question p { margin-top: .16rem; }
-.lab-comparison { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .78rem; }
+.lab-comparison { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .78rem; background: #fffcf7; }
 .lab-comparison th, .lab-comparison td { border: 1px solid #ddd7cc; padding: .36rem .32rem; overflow-wrap: anywhere; }
 .lab-comparison thead th { text-align: right; background: #f7f3eb; }
 .lab-comparison thead th:first-child { width: 42%; text-align: left; }
@@ -1515,7 +1520,7 @@ CSS = """
 .lab-profit strong { display: block; }
 .lab-profit .gain { color: #006960; }
 .lab-profit .loss { color: #9b2d41; }
-.lab-footer { border-top: 1px solid #ddd7cc; color: #514b49; font-size: .78rem; padding-top: .65rem; text-align: center; }
+.lab-footer { border-top: 1px solid #ddd7cc; font-size: .78rem; padding-top: .65rem; text-align: center; }
 @container (max-width: 38rem) { .lab-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 430px) {
     .lab-mark { flex-basis: 2rem; height: 2.25rem; }
@@ -1764,18 +1769,29 @@ def quick_comparison(rows: list[tuple[str, str, str, str]]) -> None:
     )
 
 
+def reported_assumption(
+    scenario: Scenario, result: ModelResult, key: str,
+) -> str | int | float | None:
+    """Use the effective modeled value when a stored input is inactive."""
+    fund = result.fundraising
+    if key == "average_commitment" and scenario.mode == TARGET:
+        return fund.average if fund else None
+    if key == "target_size" and scenario.mode == LP_DRIVEN:
+        return fund.total if fund else None
+    if key == "gp_cost":
+        return scenario.operating_budget
+    return assumption(scenario, key)
+
+
 def topic_value(scenario: Scenario, result: ModelResult, topic: str) -> str:
-    if topic in INPUTS and guide_classification(scenario, topic) == "editable":
-        return assumption_display(topic, assumption(scenario, topic))
+    if topic in INPUTS and guide_classification(scenario, topic) in ("editable", "derived"):
+        return assumption_display(topic, reported_assumption(scenario, result, topic))
     if topic in ("mode", "budget_mode"):
         return str(assumption(scenario, topic))
     if topic == "planning_limit":
         return f"{PLANNING_LIMIT} modeled LPs"
-    if topic in ("detailed_budget_total", "gp_cost"):
-        return format_value(scenario.operating_budget if topic == "gp_cost" else scenario.detailed.total, "USD")
-    if topic in ("target_size", "average_commitment") and result.fundraising:
-        metric = "total" if topic == "target_size" else "average"
-        return format_metric(metric, metrics(scenario, result)[metric])
+    if topic == "detailed_budget_total":
+        return format_value(scenario.detailed.total, "USD")
     if topic in METRICS:
         return format_metric(topic, metrics(scenario, result)[topic])
     return ""
@@ -2057,7 +2073,7 @@ def export_frames(
 ) -> dict[str, pd.DataFrame]:
     assumptions = pd.DataFrame([
         {
-            "key": key, "assumption": assumption_label(key), "value": assumption(scenario, key),
+            "key": key, "assumption": assumption_label(key), "value": reported_assumption(scenario, result, key),
             "unit": INPUTS[key].unit if key in INPUTS else "choice",
             "role": guide_classification(scenario, key),
         }
@@ -2094,7 +2110,7 @@ def scenario_summary(scenario: Scenario, result: ModelResult, topic: str, date: 
         "", "CURRENT ASSUMPTIONS",
     ]
     lines.extend(
-        f"{assumption_label(key)} | {assumption_display(key, assumption(scenario, key))} | "
+        f"{assumption_label(key)} | {assumption_display(key, reported_assumption(scenario, result, key))} | "
         f"{guide_classification(scenario, key)}"
         for key in ASSUMPTION_KEYS
     )
@@ -2111,6 +2127,9 @@ def scenario_summary(scenario: Scenario, result: ModelResult, topic: str, date: 
 
 
 def exports(scenario: Scenario, result: ModelResult) -> None:
+    menu = st.popover("Export", key="scenario_exports", on_change="rerun")
+    if not menu.open:
+        return
     date = datetime.now(ZoneInfo("America/Chicago")).date().isoformat()
     labels = {
         "assumptions": "Current assumptions CSV",
@@ -2118,7 +2137,7 @@ def exports(scenario: Scenario, result: ModelResult) -> None:
         "metrics": "Financial metrics CSV",
         "baseline-comparison": "Baseline comparison CSV",
     }
-    with st.popover("Export"):
+    with menu:
         for name, frame in export_frames(scenario, result, st.session_state.baseline).items():
             frame.insert(0, "export_date", date)
             frame.insert(0, "model_version", MODEL_VERSION)
@@ -2975,6 +2994,44 @@ def test_comparisons_and_exports() -> None:
     assert "2026-12-01" in summary and MODEL_VERSION in summary and "Initial management fee" in summary
 
 
+def test_exported_derived_values() -> None:
+    lp_driven = replace(
+        DEFAULT, mode=LP_DRIVEN, average_commitment=610_000, gp_commitment=.05,
+        budget_mode=DETAILED, detailed=OperatingBudget(compensation=400_000),
+    )
+    cases = (
+        (WALKTHROUGH, "average_commitment", "Average LP commitment", 1_000_000.0, "$1M"),
+        (lp_driven, "target_size", "Target fund size", 24_400_000 / .95, "$25.68M"),
+        (lp_driven, "gp_cost", "GP operating costs", 525_000.0, "$525K"),
+    )
+    for case, key, label, expected, displayed in cases:
+        result = calculate_scenario(case)
+        row = export_frames(case, result, None)["assumptions"].set_index("key").loc[key]
+        assert row["role"] == "derived"
+        check_close(float(row["value"]), expected)
+        summary = scenario_summary(case, result, key, "2026-12-01")
+        assert f"{label} | {displayed} | derived" in summary
+
+
+def test_exact_portfolio_check_capacity() -> None:
+    case = replace(
+        DEFAULT, initial_fee=0, later_fee=0, fund_cost=0, reserves=.56,
+        initial_check=400_000, companies=22,
+    )
+    result = calculate_scenario(case)
+    check_close(result.portfolio.initial, 8_800_000)
+    assert result.portfolio.check_capacity == 22
+    assert all(item.title != "Initial checks fall short of the company target" for item in diagnostics(case, result))
+
+    smaller_fund = replace(case, target_size=case.target_size - .01)
+    smaller_result = calculate_scenario(smaller_fund)
+    assert smaller_result.portfolio.check_capacity == 21
+    assert any(
+        item.title == "Initial checks fall short of the company target"
+        for item in diagnostics(smaller_fund, smaller_result)
+    )
+
+
 TESTS: tuple[tuple[str, Callable[[], None]], ...] = (
     ("LP-driven commitments", test_lp_driven),
     ("Benchmark boundary and count", test_benchmark_limit),
@@ -2990,6 +3047,8 @@ TESTS: tuple[tuple[str, Callable[[], None]], ...] = (
     ("Allocation reconciliation, input ranges, and inflation", test_reconciliation_and_ranges),
     ("Guide coverage, boundary previews, and invalid outcomes", test_guide_previews),
     ("Baseline comparison and export data", test_comparisons_and_exports),
+    ("Derived assumptions agree across exports", test_exported_derived_values),
+    ("Portfolio check capacity at an exact boundary", test_exact_portfolio_check_capacity),
 )
 
 

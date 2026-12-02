@@ -136,15 +136,15 @@ The model calls all feasible commitments, deploys evenly, and liquidates once at
 
 ## Exports
 
-Use **Export** for assumptions, annual cash flows, financial metrics, baseline comparisons once a baseline exists, and a plain-text summary. CSVs use machine-readable values and units and mark absent values as `NA`. Rates are fractions and rate differences are percentage points. Relative differences use `(current − baseline) ÷ baseline` with positive baselines. Exports show the model version and actual export date in America/Chicago. The plain-text summary includes the selected guide topic and current diagnostics.
+Use **Export** for assumptions, annual cash flows, financial metrics, baseline comparisons once a baseline exists, and a plain-text summary. The menu generates downloads when opened. Assumptions and summaries report the active modeled values for derived commitments and detailed GP costs. CSVs use machine-readable values and units and mark absent values as `NA`. Rates are fractions and rate differences are percentage points. Relative differences use `(current − baseline) ÷ baseline` with positive baselines. Exports show the model version and actual export date in America/Chicago. The plain-text summary includes the selected guide topic and current diagnostics.
 
 ## Verification and design
 
 Built on December 1, 2026 with Codex from the supplied build brief. Its internal revision is 3.1 and its attachment filename is `Venture_Fund_Economics_Lab_Codex_Prompt_v4.txt`.
 
-Tested with Python 3.12.14, Streamlit 1.55.0, pandas 2.3.3, NumPy 2.3.5, NumPy Financial 1.0.0, and Plotly 6.5.2. `python app.py --self-test` executes 14 named checks covering both fundraising modes, reconciled calls and distributions, model boundaries, the walkthrough, and preview and export data. The app can run the same checks under **Learn → Model validation**.
+Tested with Python 3.12.14, Streamlit 1.55.0, pandas 2.3.3, NumPy 2.3.5, NumPy Financial 1.0.0, and Plotly 6.5.2. `python app.py --self-test` executes 16 named checks covering both fundraising modes, reconciled calls and distributions, whole-check capacity, the walkthrough, and preview and export data. The app can run the same checks under **Learn → Model validation**.
 
-The build passed all 14 model checks and Streamlit tests for precise inputs, dependent ranges, guide tracking, detailed budgets, reset, and all sensitivity views. Chromium checks covered the desktop walkthrough, keyboard slider input, baseline and preview controls, all five downloads, and layout widths of 360, 390, and 768 pixels. Contrast measurements covered the lab text, card surfaces, chart lines, and the optional ocean-blue widget accent.
+Streamlit tests cover precise inputs, dependent ranges, guide tracking, detailed budgets, reset, and all sensitivity views. Chromium checks cover the desktop walkthrough, keyboard slider input, baseline and preview controls, all five downloads, and layout widths of 360, 390, and 768 pixels. The app inherits theme text colors for headings and the footer. The preview table retains its own high-contrast surface.
 
 Ocean blue marks investments and primary accents. Amber marks fees, plum marks expenses in their respective charts, teal marks positive results, and crimson marks deficits. Ivory and soft white frame ink text. Labels, markers, line patterns, and equivalent tables convey the chart values. The three-file implementation uses app-scoped HTML and CSS with native Streamlit widgets. Widget colors and spacing follow Streamlit's theme, and the layout reflows as the viewport narrows. [Streamlit theming](https://docs.streamlit.io/develop/concepts/configuration/theming) · [WCAG use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) · [WCAG text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [WCAG non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 
@@ -161,7 +161,7 @@ When the completed application files are committed to the branch you want to dep
 | Main file path | `app.py` |
 | Dependency file | `requirements.txt` at the repository root |
 | Python version | Select 3.12 in **Advanced settings** when offered |
-| Optional app URL | `https://fund-dynamics.streamlit.app` is a proposed address, subject to Streamlit availability |
+| Hosted app | [fund-dynamics.streamlit.app](https://fund-dynamics.streamlit.app/) |
 
 Use **Deploy**, then check the deployment log and use the actual URL shown by Streamlit. Verify the walkthrough, preview, and downloads on the running deployment. [Streamlit Community Cloud deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 
