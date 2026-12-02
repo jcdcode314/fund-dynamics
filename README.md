@@ -39,7 +39,7 @@ python -m streamlit run app.py --theme.base light \
 | Deep dive | Fundraising capacity, GP operating economics and break-even, portfolio allocation, LP returns and the waterfall, or a sensitivity grid. |
 | Learn | A searchable parameter guide and glossary, model conventions, sources, and an executable model-validation panel. |
 
-The **Lumi clarity guide** follows assumption edits by default. Choose a topic or use **Explain** to pin it. Editable topics offer a calculated experiment using one independent assumption. **Preview** exposes **Apply preview**. **Undo last edit** restores the prior live scenario. Derived topics link to their drivers. The guide contains curated educational content and uses the same engine as the dashboard.
+The **Learning guide** follows assumption edits by default. Choose a topic or use **Explain** to pin it. Editable topics offer a calculated experiment using one independent assumption. **Preview** exposes **Apply preview**. **Undo last edit** restores the prior live scenario. Derived topics link to their drivers. The guide contains curated educational content and uses the same engine as the dashboard.
 
 The **Precise entries** group pairs the main sliders with exact inputs. Sliders can show an approximate position for an amount entered at finer precision. A deliberate slider move selects a new value. Use **Compact layout** in the sidebar to stack results and the guide on intermediate-size windows. Native Streamlit controls and navigation follow the selected Streamlit theme. Warm cards, distinct chart lines, and direct labels carry the design concept into the live app.
 
