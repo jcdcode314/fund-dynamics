@@ -1913,7 +1913,7 @@ def render_guide(scenario: Scenario, result: ModelResult) -> None:
     with st.container(border=True):
         title = (
             '<header class="lab-guide-head"><h2><span aria-hidden="true">✧</span>What this changes</h2>'
-            f"<p><strong>{escape(entry.label)}</strong><br><small>Lumi clarity guide</small></p></header>"
+            f"<p><strong>{escape(entry.label)}</strong><br><small>Learning guide</small></p></header>"
         )
         st.html(title)
         st.html(
@@ -2632,7 +2632,7 @@ def learn_view(scenario: Scenario) -> None:
             st.markdown(f"**Effect in this model** · {entry.formula}")
             st.markdown(f"**VC consideration outside the model** · {entry.limitation}")
             st.write(entry.question)
-            st.button("Show in Lumi clarity guide", key=f"learn:{key}", on_click=focus_topic, args=(key,),
+            st.button("Show in Learning guide", key=f"learn:{key}", on_click=focus_topic, args=(key,),
                       type="tertiary")
     st.subheader("Glossary")
     matching_terms = [
